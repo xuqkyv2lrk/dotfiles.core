@@ -6,6 +6,28 @@
 [ -f "${HOME}/.local/share/zap/zap.zsh" ] \
 	&& source "$HOME/.local/share/zap/zap.zsh"
 
+# Runs plugins right after the first prompt is drawn instead of before it
+plug "romkatv/zsh-defer"
+
+# Source a tool's `init zsh` output from a cache instead of forking the tool on
+# every shell start. The cache key is the resolved binary path, its mtime and the
+# args, so a Nix/package upgrade regenerates it.
+zmodload -F zsh/stat b:zstat
+function _cached_eval() {
+    local name="$1"; shift
+    local bin="${commands[$1]}"
+    [[ -n "${bin}" ]] || return 0
+    local cache="${XDG_CACHE_HOME:-${HOME}/.cache}/zsh/init-${name}.zsh"
+    local -a mtime
+    zstat -A mtime +mtime "${bin:A}" 2>/dev/null
+    local key="${bin:A} ${mtime[1]} $*"
+    if [[ ! -s "${cache}" || "$(<"${cache}.key" 2>/dev/null)" != "${key}" ]]; then
+        mkdir -p "${cache:h}"
+        "$@" >| "${cache}" 2>/dev/null && print -r -- "${key}" >| "${cache}.key"
+    fi
+    source "${cache}"
+}
+
 # ****
 # Options Configuration (man zshoptions)
 # ****
@@ -28,11 +50,16 @@ zle_highlight=('paste:none')
 plug "zsh-users/zsh-completions"
 fpath=("${HOME}/.config/zsh/completions" "${HOME}/.local/share/zap/plugins/zsh-completions/src" $fpath)
 autoload -Uz compinit
-if [[ -n "${ZDOTDIR:-$HOME}/.zcompdump"(#qN.mh+24) ]]; then
-    compinit
-else
-    compinit -C
-fi
+() {
+    local dump="${ZDOTDIR:-$HOME}/.zcompdump"
+    # full security scan at most once a day; -C trusts the dump otherwise
+    if [[ ! -f "${dump}" || -n ${dump}(#qN.mh+24) ]]; then
+        compinit -d "${dump}"
+    else
+        compinit -C -d "${dump}"
+    fi
+    [[ "${dump}.zwc" -nt "${dump}" ]] || { zcompile "${dump}" } &!
+}
 autoload -Uz +X bashcompinit && bashcompinit
 
 zstyle ':completion:*' menu select
@@ -50,15 +77,16 @@ plug "${HOME}/.config/zsh/*"
 # ****
 # Plugins
 # ****
-plug "hlissner/zsh-autopair"
 plug "zap-zsh/exa"
-plug "zsh-users/zsh-history-substring-search"
-plug "Aloxaf/fzf-tab"
-plug "zsh-users/zsh-autosuggestions"
-plug "zsh-users/zsh-syntax-highlighting"
+# order matters: fzf-tab after compinit, syntax-highlighting last
+zsh-defer plug "hlissner/zsh-autopair"
+zsh-defer plug "zsh-users/zsh-history-substring-search"
+zsh-defer plug "Aloxaf/fzf-tab"
+zsh-defer plug "zsh-users/zsh-autosuggestions"
+zsh-defer plug "zsh-users/zsh-syntax-highlighting"
 
-if [[ -z "$SSH_CONNECTION" ]] && [[ "$(tty)" != "/dev/tty1" ]]; then
-    eval "$(oh-my-posh init zsh --strict --config ${HOME}/.config/ohmyposh/lean.yaml)"
+if [[ -z "$SSH_CONNECTION" ]] && [[ "${TTY}" != "/dev/tty1" ]]; then
+    _cached_eval omp oh-my-posh init zsh --strict --config "${HOME}/.config/ohmyposh/lean.yaml"
 fi
 
 # ****
@@ -88,22 +116,26 @@ bracketed-paste() {
 
 zle -N bracketed-paste
 
-# Start ssh-agent
-if [[ -n "${XDG_RUNTIME_DIR}" ]]; then
-    if ! pgrep -u "$USER" ssh-agent > /dev/null; then
-        ssh-agent > "${XDG_RUNTIME_DIR}/ssh-agent.env"
-    fi
-    if [[ ! "$SSH_AUTH_SOCK" && -f "${XDG_RUNTIME_DIR}/ssh-agent.env" ]]; then
-        source "${XDG_RUNTIME_DIR}/ssh-agent.env" >/dev/null
-    fi
+# Start ssh-agent only when no agent socket is set (keyring, forwarding);
+# checks the socket and PID directly instead of forking pgrep each shell
+if [[ -n "${XDG_RUNTIME_DIR}" && ! -S "${SSH_AUTH_SOCK}" ]]; then
+    () {
+        local agent_env="${XDG_RUNTIME_DIR}/ssh-agent.env"
+        [[ -f "${agent_env}" ]] && source "${agent_env}" >/dev/null
+        if [[ ! -S "${SSH_AUTH_SOCK}" ]] || ! kill -0 "${SSH_AGENT_PID:-0}" 2>/dev/null; then
+            ssh-agent >| "${agent_env}" && source "${agent_env}" >/dev/null
+        fi
+    }
 fi
 
 #**********
 # Evaluations
 #**********
-eval "$(direnv hook zsh)"
-eval "$(atuin init zsh)"
-eval "$(mise activate zsh)"
+_cached_eval direnv direnv hook zsh
+_cached_eval atuin atuin init zsh
+# --shims: tools resolve through mise's shim dir; skips the hook-env fork
+# (~45 ms) that plain activate runs before every prompt
+_cached_eval mise mise activate zsh --shims
 
 [[ -f "${HOME}/.local/share/../bin/env" ]] && . "${HOME}/.local/share/../bin/env"
 alias mo='DISPLAY=:0 nohup uv run ~/opt/mo.py > ~/opt/mo.log 2>&1 &'
