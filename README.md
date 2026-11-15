@@ -73,8 +73,7 @@ Each directory is an independent stow package. Stowing it symlinks its contents 
 | `delta` | git-delta diff viewer |
 | `doom` | Doom Emacs |
 | `fastfetch` | fastfetch system info |
-| `foot` | foot terminal (Linux/Wayland) |
-| `ghostty` | Ghostty terminal (macOS) |
+| `ghostty` | Ghostty terminal (Linux and macOS) |
 | `gitconfig` | git settings |
 | `mpd` | MPD music daemon |
 | `ncmpcpp` | ncmpcpp MPD client |

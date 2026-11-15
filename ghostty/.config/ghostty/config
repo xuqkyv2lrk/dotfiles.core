@@ -1,25 +1,44 @@
-# Ghostty config — Catppuccin Mocha, mirrors foot setup
+# Ghostty config — Catppuccin Mocha
 
 # ── Font ─────────────────────────────────────────────────────────────────────
 
+# ligatures (calt/liga) are on by default; the "NL" variant would drop them
 font-family = JetBrainsMono Nerd Font
-font-size = 14
+font-size = 11
 
 # ── Window ───────────────────────────────────────────────────────────────────
 
 macos-titlebar-style = hidden
+# no GTK header bar; niri (and other tiling compositors) draw no decorations
+gtk-titlebar = false
 window-padding-x = 10
 window-padding-y = 10
-background-opacity = 1.0
+window-padding-balance = true
+
+# Translucent background; the blur itself comes from the compositor on niri
+# (window-rule background-effect), this flag covers macOS and KWin
+background-opacity = 0.88
+background-blur = true
+
+# One process serves every window, so new windows open instantly
+gtk-single-instance = true
 
 # No "Close this terminal?" / "Quit and close N windows?" prompts — closing
 # a split/tab/window or quitting the app (Cmd+Q) just does it immediately.
 confirm-close-surface = false
 
+# ── Shell integration ────────────────────────────────────────────────────────
+
+# no-cursor: zsh's zle hooks own the cursor shape (beam in insert mode)
+# ssh-*: install the xterm-ghostty terminfo on hosts we ssh into, else
+# TERM falls back so remote tools do not break
+shell-integration-features = no-cursor,ssh-terminfo,ssh-env
+
 # ── Cursor ───────────────────────────────────────────────────────────────────
 
 cursor-style = underline
 cursor-style-blink = false
+adjust-cursor-thickness = 2
 
 # ── Colors (Catppuccin Mocha) ─────────────────────────────────────────────
 
