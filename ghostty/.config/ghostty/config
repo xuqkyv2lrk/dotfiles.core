@@ -20,8 +20,10 @@ window-padding-balance = true
 background-opacity = 0.88
 background-blur = true
 
-# One process serves every window, so new windows open instantly
+# One process serves every window and stays running after the last one
+# closes (like foot --server), so new windows always open instantly
 gtk-single-instance = true
+quit-after-last-window-closed = false
 
 # No "Close this terminal?" / "Quit and close N windows?" prompts — closing
 # a split/tab/window or quitting the app (Cmd+Q) just does it immediately.
@@ -39,6 +41,17 @@ shell-integration-features = no-cursor,ssh-terminfo,ssh-env
 cursor-style = underline
 cursor-style-blink = false
 adjust-cursor-thickness = 2
+
+# Neovide-style smear when the cursor jumps. "true" animates only while the
+# window is focused; "always" would keep the GPU busy in the background.
+custom-shader = shaders/cursor_trail.glsl
+custom-shader-animation = true
+
+# ── Keybinds ─────────────────────────────────────────────────────────────────
+
+# Ctrl+C copies when text is selected; with no selection the binding is not
+# performable, so a normal ^C (interrupt) reaches the shell
+keybind = performable:ctrl+c=copy_to_clipboard
 
 # ── Colors (Catppuccin Mocha) ─────────────────────────────────────────────
 
