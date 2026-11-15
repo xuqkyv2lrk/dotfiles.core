@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Open a Ghostty window through the running instance's D-Bus action. Skips
+# starting a ghostty process just to hand off (about 60 ms instead of 270 ms).
+# D-Bus activation starts the instance if it is not running yet; if the call
+# still fails, launch ghostty directly.
+# Usage: ghostty-window [-h|--help]
+
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+    printf 'Usage: ghostty-window\n\nOpen a new Ghostty window via D-Bus, falling back to ghostty.\n'
+    exit 0
+fi
+
+if ! busctl --user call com.mitchellh.ghostty /com/mitchellh/ghostty \
+    org.gtk.Actions Activate 'sava{sv}' new-window 0 0 >/dev/null 2>&1; then
+    exec ghostty
+fi
