@@ -4,7 +4,7 @@
 
 # ligatures (calt/liga) are on by default; the "NL" variant would drop them
 font-family = JetBrainsMono Nerd Font
-font-size = 11
+font-size = 14
 
 # ── Window ───────────────────────────────────────────────────────────────────
 
@@ -46,6 +46,12 @@ adjust-cursor-thickness = 2
 # window is focused; "always" would keep the GPU busy in the background.
 custom-shader = shaders/cursor_trail.glsl
 custom-shader-animation = true
+
+# ── Selection ────────────────────────────────────────────────────────────────
+
+# "clipboard" copies to the system clipboard too; plain "true" only fills the
+# X11-style selection clipboard, which macOS does not have
+copy-on-select = clipboard
 
 # ── Keybinds ─────────────────────────────────────────────────────────────────
 
