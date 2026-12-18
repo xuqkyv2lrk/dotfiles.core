@@ -1,17 +1,6 @@
 {
   "model": "opus",
   "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash $HOME/.claude/hooks/pre-flight.sh"
-          }
-        ]
-      }
-    ],
     "Stop": [
       {
         "matcher": "*",
