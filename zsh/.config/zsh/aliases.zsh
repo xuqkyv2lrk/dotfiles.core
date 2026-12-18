@@ -49,6 +49,7 @@ alias x="zi"
 # ****
 alias k="kubectl"
 compdef __start_kubectl k
+alias kgn="kubectl get nodes -L karpenter.sh/nodepool,eks.amazonaws.com/nodegroup"
 
 # ****
 # gnome
