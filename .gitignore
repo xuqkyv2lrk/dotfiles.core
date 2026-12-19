@@ -16,3 +16,6 @@ thunderbird/.thunderbird/**
 !/thunderbird/.thunderbird/main.default-release/extensions/
 !/thunderbird/.thunderbird/main.default-release/chrome/**
 !/thunderbird/.thunderbird/main.default-release/extensions/**
+
+# per-host Ghostty overrides (font size, cursor trail)
+ghostty/.config/ghostty/config.local

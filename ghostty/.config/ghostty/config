@@ -42,11 +42,6 @@ cursor-style = underline
 cursor-style-blink = false
 adjust-cursor-thickness = 2
 
-# Neovide-style smear when the cursor jumps. "true" animates only while the
-# window is focused; "always" would keep the GPU busy in the background.
-custom-shader = shaders/cursor_trail.glsl
-custom-shader-animation = true
-
 # ── Selection ────────────────────────────────────────────────────────────────
 
 # "clipboard" copies to the system clipboard too; plain "true" only fills the
@@ -86,3 +81,8 @@ palette = 12=#89b4fa
 palette = 13=#f5c2e7
 palette = 14=#94e2d5
 palette = 15=#a6adc8
+
+# Untracked per-host overrides, e.g. the cursor trail shader on the desktop
+# (it causes coil whine and battery drain on the laptop). Ghostty loads
+# included files after this one, so they win.
+config-file = ?config.local
