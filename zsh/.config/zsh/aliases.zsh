@@ -60,6 +60,8 @@ alias kgn="kubectl get nodes -L karpenter.sh/nodepool,eks.amazonaws.com/nodegrou
 # ****
 alias gdots="g --git-dir=${COREDOTS}/.git --work-tree=${COREDOTS}"
 alias gconfig="g --git-dir=${DIDOTS}/.git --work-tree=${DIDOTS}"
+# autostash: noctalia writes runtime state into .dotfiles.di
+alias dpull='for r in ~/.dotfiles.{nix,core,di,bootstrap} ~/utility-scripts; do [[ -d "${r}/.git" ]] && { printf "\033[38;2;203;166;247m==>\033[0m %s\n" "${r:t}"; git -C "${r}" pull --rebase --autostash; }; done'
 
 # ****
 # sshfs
