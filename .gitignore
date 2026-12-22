@@ -19,3 +19,7 @@ thunderbird/.thunderbird/**
 
 # per-host Ghostty overrides (font size, cursor trail)
 ghostty/.config/ghostty/config.local
+
+# stow can link this whole directory, where the shim saves its login
+jellyfin-mpv-shim/.config/jellyfin-mpv-shim/*
+!jellyfin-mpv-shim/.config/jellyfin-mpv-shim/mpv.conf
