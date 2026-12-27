@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Stops a push that holds unsigned commits of our own; other people's commits are left alone.
+# Usage: pre-push <remote> <url> < refs   (run by git, see hook.* in .gitconfig)
+
+readonly RED='\033[38;2;243;139;168m'
+readonly RESET='\033[0m'
+readonly NO_COMMIT='^0+$'
+
+function main() {
+    if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+        sed -n '4,5s/^# //p' "${0}"
+        return 0
+    fi
+
+    local email unsigned="" local_sha
+    email="$(git config user.email || true)"
+    while read -r _ local_sha _ _; do
+        [[ "${local_sha}" =~ ${NO_COMMIT} ]] && continue
+        # N: no signature, B: a bad one
+        unsigned+="$(git log --format='%G? %ce %h %s' "${local_sha}" --not --remotes \
+            | awk -v email="${email}" '($1 == "N" || $1 == "B") && $2 == email { $1 = ""; $2 = ""; print }')"
+    done
+    [[ -z "${unsigned}" ]] && return 0
+
+    printf "${RED}[ERROR]${RESET} %s\n" "These commits are not signed, so nothing was pushed:" >&2
+    printf "%s\n" "${unsigned}" >&2
+    return 1
+}
+
+main "$@"

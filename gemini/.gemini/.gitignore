@@ -1,0 +1,4 @@
+# stow can link this whole directory, where Antigravity saves its login and history
+*
+!.gitignore
+!AGENTS.md

@@ -60,6 +60,13 @@ View one with `cheat <tool>` (renders via `glow`, defined in
 `zsh/.config/zsh/functions.zsh`), or run `cheat` with no argument to list
 what's available.
 
+## Git hooks
+
+`.git-hooks/` holds two hooks that `gitconfig` turns on for every repo: `commit-msg` rejects messages that credit an AI
+tool or a co-author, and `pre-push` stops unsigned commits of our own. They need git 2.54 or later and run beside a
+repo's own hooks. `claude/.claude/CLAUDE.md` is the one rules file for all agents; the `gemini` package links it for
+Antigravity.
+
 ## Repository layout
 
 Each directory is an independent stow package. Stowing it symlinks its contents into `$HOME`.
@@ -73,6 +80,7 @@ Each directory is an independent stow package. Stowing it symlinks its contents 
 | `delta` | git-delta diff viewer |
 | `doom` | Doom Emacs |
 | `fastfetch` | fastfetch system info |
+| `gemini` | Antigravity rules, linked to the ones in `claude` |
 | `ghostty` | Ghostty terminal (Linux and macOS) |
 | `gitconfig` | git settings |
 | `mpd` | MPD music daemon |

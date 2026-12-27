@@ -9,6 +9,15 @@
     fscache = true
     pager = delta
 
+# git 2.54 and later; these run beside a repo's own hooks, older versions ignore them
+[hook "no-tool-credit"]
+    event = commit-msg
+    command = ~/.dotfiles.core/.git-hooks/commit-msg
+
+[hook "signed-only"]
+    event = pre-push
+    command = ~/.dotfiles.core/.git-hooks/pre-push
+
 [interactive]
     diffFilter = delta --color-only
 

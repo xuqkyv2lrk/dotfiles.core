@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Rejects commit messages that credit an AI tool or carry a co-author line.
+# Messages that are only about such a tool ("docs: explain the Claude setup") pass.
+# Usage: commit-msg <message-file>   (run by git, see hook.* in .gitconfig)
+
+readonly RED='\033[38;2;243;139;168m'
+readonly SUBTEXT='\033[38;2;166;173;200m'
+readonly RESET='\033[0m'
+
+readonly TOOLS='(ai|an? llm|claude( code)?|anthropic|antigravity|agy|gemini|codex|chatgpt|gpt-?[0-9]*|openai|copilot|cursor)'
+readonly VERBS='(generated|written|created|built|made|authored|co-authored|coded|implemented|checked|reviewed|tested|verified|assisted|drafted|fixed|done)'
+readonly TRAILER='^[[:space:]]*(co-authored-by|generated-by|assisted-by|claude-session)[[:space:]]*:'
+readonly CREDIT="(^|[^[:alnum:]-])${VERBS}[^[:alnum:]][^.;:]{0,60}(by|with|using|from)[[:space:]]+\[?${TOOLS}([^[:alnum:]-]|$)"
+readonly LINK='claude\.(ai/code|com/claude-code)|🤖'
+
+function main() {
+    if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+        sed -n '4,6s/^# //p' "${0}"
+        return 0
+    fi
+
+    local message_file="${1:?message file required}"
+    local message flat hits
+    # everything below the scissors line is the diff of `git commit -v`
+    message="$(sed -e '/^# -* >8 -*$/,$d' -e '/^#/d' "${message_file}")"
+    # a credit can wrap over two lines
+    flat="$(tr '\n' ' ' <<<"${message}")"
+
+    hits="$(grep -iE "${TRAILER}|${LINK}" <<<"${message}" || true)"
+    if [[ -z "${hits}" ]]; then
+        hits="$(grep -ioE "${CREDIT}" <<<"${flat}" || true)"
+    fi
+    [[ -z "${hits}" ]] && return 0
+
+    printf "${RED}[ERROR]${RESET} %s\n" "This commit message credits a tool or a co-author:" >&2
+    printf "  %s\n" "${hits}" >&2
+    printf "${SUBTEXT}%s${RESET}\n" "Take that out and commit again." >&2
+    return 1
+}
+
+main "$@"
