@@ -21,6 +21,8 @@
 - **Common patterns have known fixes** — apply them immediately. Example: ffmpeg inheriting stdin in a while loop → `< /dev/null`. Don't spend time proving what you already know.
 
 ## Destructive Operations (Global - Always Required)
+- **Files we made ourselves are ours to delete, no asking**: temp files, screenshots, test output and build leftovers from
+  the current task. Name them exactly, and be sure we created them. The rules below are for everything else.
 - **Always confirm scope before any destructive action**: deletion, overwrite, remote rm, database drops, etc.
 - Never interpret a broad instruction (e.g. "clean up ~/completed") as permission to delete everything under that path — ask which subdirectories or files specifically.
 - List exactly what will be deleted and wait for explicit per-item confirmation before proceeding.
