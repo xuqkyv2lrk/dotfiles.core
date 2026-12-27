@@ -1,5 +1,13 @@
 # Global Development Standards
 
+## Working Alone (Global - Always Required)
+- When the user hands over a task, finish it. Do not stop to ask which option they want, whether to go on, or whether a
+  normal step is fine: pick the sensible default, keep going, and list the choices made at the end.
+- If one part is blocked, do every other part first, then report the block once.
+- A test we ran and checked ourselves counts as the confirmation asked for below.
+- This never covers deleting data, force pushes, spending money, sending or publishing to other people, or a limit the
+  user set for the task (for example "draft first"). Those still wait for the user.
+
 ## Testing Before Full Runs (Global - Always Required)
 - **Always test on a single representative sample before running any batch operation** — encode one file, transcode one item, migrate one record, etc.
 - Never assume a script works correctly based on logic alone. Verify the actual output: play the file, check the data, inspect the result.
