@@ -67,6 +67,11 @@ tool or a co-author, and `pre-push` stops unsigned commits of our own. They need
 repo's own hooks. `claude/.claude/CLAUDE.md` is the one rules file for all agents; the `gemini` package links it for
 Antigravity.
 
+`.agent-guard/` sits in front of `ssh`, `kubectl`, `helm`, `flux`, `rsync` and `rm` for coding agents. The `agy` and
+`claude` functions in `functions.zsh` put it first on `PATH`. It refuses deletes on servers and on the cluster, and
+recursive deletes of whole project or media folders, so we can let agents run everything else without prompts. It
+catches slips by matching command text; it is not a sandbox.
+
 ## Repository layout
 
 Each directory is an independent stow package. Stowing it symlinks its contents into `$HOME`.

@@ -99,3 +99,7 @@ expand-or-complete-with-dots() {
     zle redisplay
 }
 zle -N expand-or-complete-with-dots
+
+# Coding agents get guarded ssh, kubectl, helm, flux, rsync and rm, which refuse deletes on servers (.agent-guard/guard)
+function agy() { PATH="${HOME}/.dotfiles.core/.agent-guard/bin:${PATH}" command agy "$@"; }
+function claude() { PATH="${HOME}/.dotfiles.core/.agent-guard/bin:${PATH}" command claude "$@"; }

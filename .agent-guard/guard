@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Stands in front of ssh, kubectl, helm, flux, rsync and rm for coding agents and refuses what cannot be undone.
+# It refuses rather than asks, so an agent carries on with the rest of its work. It stops slips; it is no sandbox.
+# Usage: put .agent-guard/bin first on PATH (the agy and claude functions in functions.zsh do).
+
+readonly RED='\033[38;2;243;139;168m'
+readonly RESET='\033[0m'
+readonly B='(^|[^[:alnum:]_./-]|/bin/)'
+readonly DESTROYS="${B}(rm|rmdir|unlink|shred|wipefs|mkfs[.a-z0-9]*|blkdiscard|lvremove|vgremove|truncate)[[:space:]]\
+|${B}xargs[[:space:]].*rm([[:space:]]|\$)|${B}find[[:space:]].*-delete|${B}dd[[:space:]].*of=/dev/\
+|${B}(zfs|zpool|btrfs|virsh|terraform|tofu)[[:space:]].*(destroy|delete|undefine)\
+|${B}(kubectl|flux|k3s)[[:space:]].*(delete|drain)([[:space:]]|\$)|${B}helm[[:space:]].*(uninstall|delete)([[:space:]]|\$)\
+|${B}(docker|podman)[[:space:]].*([[:space:]]rm|rmi|prune)([[:space:]]|\$)|${B}rsync[[:space:]].*(--del|--remove-source)\
+|${B}git[[:space:]].*(clean[[:space:]]+-|reset[[:space:]]+--hard)|rmtree|os\.(remove|unlink|rmdir)|\.unlink\(\
+|(drop|truncate)[[:space:]]+(table|database)|delete[[:space:]]+from[[:space:]]"
+# scratch files the install scripts tidy up after themselves
+readonly SCRATCH='s#(^|[^[:alnum:]_./-])rm([[:space:]]+-[a-zA-Z]+)*([[:space:]]+(/(tmp|dev/shm|var/tmp)/[[:alnum:]_][[:alnum:]_./-]*|/storage/qa-shot\.png))+[[:space:]]*($|[;&|"])#\1\6#g'
+# the STRAT0S installer replaces a folder with its fresh copy
+readonly SWAP="s#rm -rf '([^']+)' && mv '\1\.strat0s\.new' '\1'##g; s#rm -rf '[^']+\.strat0s\.(new|tmp)'##g"
+readonly READS_STDIN='(^|[[:space:]/])(sh|bash|ash|zsh|python3?)([[:space:]]+-[a-z]*)*[[:space:]]*$'
+
+function refuse() {
+    printf "${RED}[REFUSED]${RESET} %s\n" "$1" >&2
+    printf "%s\n" "Deleting here is the user's to do. Do not look for another way: carry on with the rest of the task," \
+        "and put the exact command in the final report so they can run it." >&2
+    exit 77
+}
+
+function destroys() {
+    local text
+    text="$(tr '\n' ';')"
+    [[ "${text}" == *..* ]] || text="$(sed -E "${SWAP}; ${SCRATCH}" <<<"${text}")"
+    [[ -n "$(grep -iE "${DESTROYS}" <<<"${text} " || true)" ]]
+}
+
+function real() {
+    local dir name="$1"
+    while IFS= read -r -d: dir; do
+        [[ "${dir}" == *"/.agent-guard/bin" ]] && continue
+        if [[ -x "${dir}/${name}" ]]; then
+            printf '%s' "${dir}/${name}"
+            return 0
+        fi
+    done <<<"${PATH}:"
+    printf '%s: command not found\n' "${name}" >&2
+    exit 127
+}
+
+function guard_ssh() {
+    local program="$1" args text
+    shift
+    args="$*"
+    if printf '%s' "${args}" | destroys; then
+        refuse "this would delete on a server: ssh ${args:0:200}"
+    fi
+    # a script piped into a remote shell is read first, then handed on unchanged
+    if [[ ! -t 0 && ( "${args}" =~ ${READS_STDIN} || $# -eq 1 ) ]]; then
+        text="$(mktemp)"
+        trap 'command rm -f "${text}"' EXIT
+        cat >"${text}"
+        if destroys <"${text}"; then
+            refuse "the script sent to this server deletes things: ssh ${args:0:200}"
+        fi
+        "${program}" "$@" <"${text}"
+        exit $?
+    fi
+    exec "${program}" "$@"
+}
+
+function guard_rm() {
+    local program="$1" recursive="" arg path below
+    shift
+    for arg in "$@"; do
+        [[ "${arg}" == --recursive || ( "${arg}" == -[!-]* && "${arg}" == *[rR]* ) ]] && recursive=1
+    done
+    if [[ -n "${recursive}" ]]; then
+        for arg in "$@"; do
+            [[ "${arg}" == -* ]] && continue
+            path="$(realpath -ms -- "${arg}")"
+            [[ "${path}" == /tmp/?* || "${path}" == /var/tmp/?* ]] && continue
+            below="${path#"${HOME}"/}"
+            # whole projects, media folders and anything above them; build output inside a project is fine
+            if [[ "${path}" == "${below}" || "${below}" != */*/* || "${path}" == */.git ]]; then
+                refuse "this would delete a whole folder: ${path}"
+            fi
+        done
+    fi
+    exec "${program}" "$@"
+}
+
+function main() {
+    local name program args
+    name="$(basename "${0}")"
+    program="$(real "${name}")"
+    args=" $* "
+    case "${name}" in
+        ssh) guard_ssh "${program}" "$@" ;;
+        rm) guard_rm "${program}" "$@" ;;
+        rsync)
+            if [[ "${args}" == *" --del"* || "${args}" == *" --remove-source"* ]] \
+                && [[ "${args}" =~ [[:space:]][^[:space:]/-][^[:space:]/]*:  ]] \
+                && [[ ! "${args}" =~ [[:space:]](--dry-run|-[a-zA-Z]*n[a-zA-Z]*)[[:space:]] ]]; then
+                refuse "this sync would delete on a server: rsync ${args:0:200}"
+            fi ;;
+        *)
+            if printf '%s' "${name}${args}" | destroys; then
+                refuse "this would delete on the cluster: ${name} ${args:0:200}"
+            fi ;;
+    esac
+    exec "${program}" "$@"
+}
+
+main "$@"
