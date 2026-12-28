@@ -72,6 +72,9 @@ Antigravity.
 recursive deletes of whole project or media folders, so we can let agents run everything else without prompts. It
 catches slips by matching command text; it is not a sandbox.
 
+`agy` in the same folder starts Antigravity and, when it closes, stops the half-started copies it can leave spinning at
+full CPU.
+
 ## Repository layout
 
 Each directory is an independent stow package. Stowing it symlinks its contents into `$HOME`.

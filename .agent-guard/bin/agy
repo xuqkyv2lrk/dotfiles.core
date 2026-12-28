@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Runs Antigravity and stops the copies of itself it leaves behind.
+# When it is cut off while starting a command, the half-started copy can spin at full CPU for good and ignores a
+# plain kill. Such a copy has one thread and belongs to the session manager; a live Antigravity has many threads.
+# Usage: as agy itself; .agent-guard/bin has to come before it on PATH.
+
+function find_agy() {
+    local dir
+    while IFS= read -r -d ':' dir; do
+        if [[ -x "${dir}/agy" && ! "${dir}/agy" -ef "${BASH_SOURCE[0]}" ]]; then
+            printf '%s' "${dir}/agy"
+            return 0
+        fi
+    done <<< "${PATH}:${HOME}/.local/bin:"
+    return 1
+}
+
+function sweep() {
+    local real="$1" pid parent
+    for pid in $(pgrep -u "${UID}" -f "${real}" || true); do
+        [[ "/proc/${pid}/exe" -ef "${real}" ]] || continue
+        [[ "$(awk '/^Threads:/ {print $2}' "/proc/${pid}/status" 2>/dev/null)" == 1 ]] || continue
+        parent="$(ps -o ppid= -p "${pid}" | tr -d ' ')" || continue
+        [[ "$(ps -o comm= -p "${parent:-0}")" == systemd ]] || continue
+        kill -KILL "${pid}" 2>/dev/null || true
+    done
+}
+
+function main() {
+    local real status=0
+    real="$(find_agy)" || { printf 'agy not found\n' >&2; exit 127; }
+    trap 'true' HUP INT TERM
+    "${real}" "$@" || status=$?
+    sleep 0.3
+    sweep "${real}"
+    exit "${status}"
+}
+
+main "$@"
