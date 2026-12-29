@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Allows one command the agent guard refused, once and for the next 10 minutes.
+# Works only in the user's own terminal: an agent that could run it would be approving itself.
+# Usage: agent-ok [code]   (without a code: the last refused command)
+
+readonly RED='\033[38;2;243;139;168m'
+readonly GREEN='\033[38;2;166;227;161m'
+readonly YELLOW='\033[38;2;249;226;175m'
+readonly RESET='\033[0m'
+readonly STATE="${XDG_STATE_HOME:-${HOME}/.local/state}/agent-guard"
+
+function fail() { printf "${RED}[ERROR]${RESET} %s\n" "$1" >&2; exit 1; }
+
+function main() {
+    local code="${1:-}" found answer
+    if [[ "${code}" == -h || "${code}" == --help ]]; then
+        sed -n '4,6p' "${0}" | sed 's/^# //'
+        exit 0
+    fi
+    [[ -z "${CLAUDECODE:-}" && ":${PATH}:" != *"/.agent-guard/bin:"* && -t 0 && -t 1 ]] \
+        || fail "run this in your own terminal, not through an agent"
+    [[ "${code}" =~ ^[0-9a-f]*$ ]] || fail "not a code: ${code}"
+    found="$(find "${STATE}/pending" -type f -name "${code}*" -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -1 | cut -d' ' -f2-)"
+    [[ -n "${found}" ]] || fail "no refused command${code:+ with code ${code}}"
+
+    printf "${YELLOW}[%s]${RESET} " "$(basename "${found}" | cut -c1-6)"
+    # control characters shown, not obeyed, so nothing in the command can hide on screen
+    LC_ALL=C tr '\000-\010\013-\037\177' '?' <"${found}"
+    printf '\nAllow this once? [y/N] '
+    read -r answer
+    [[ "${answer}" == [yY]* ]] || { printf 'Left blocked\n'; exit 0; }
+    mv -- "${found}" "${STATE}/ok/"
+    touch "${STATE}/ok/$(basename "${found}")"
+    printf "${GREEN}[OK]${RESET} %s\n" "Allowed once, for 10 minutes. Tell the agent to go ahead."
+}
+
+main "$@"

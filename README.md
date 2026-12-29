@@ -67,10 +67,15 @@ tool or a co-author, and `pre-push` stops unsigned commits of our own. They need
 repo's own hooks. `claude/.claude/CLAUDE.md` is the one rules file for all agents; the `gemini` package links it for
 Antigravity.
 
-`.agent-guard/` sits in front of `ssh`, `kubectl`, `helm`, `flux`, `rsync` and `rm` for coding agents. The `agy` and
+`.agent-guard/` sits in front of `ssh`, `scp`, `kubectl`, `helm`, `flux`, `rsync` and `rm` for coding agents. The `agy` and
 `claude` functions in `functions.zsh` put it first on `PATH`. It refuses deletes on servers and on the cluster, and
 recursive deletes of whole project or media folders, so we can let agents run everything else without prompts. It
 catches slips by matching command text; it is not a sandbox.
+
+When it refuses something we do want, the agent gives us a code. We run `agent-ok <code>` in our own terminal, read the
+full command and confirm, and the agent can then run exactly that command once within 10 minutes. `agent-ok` does not
+work from inside an agent, not even with `!`. Scripts copied with `scp` or `rsync` are checked too, when they are named
+in the command; scripts inside a copied folder are not.
 
 `agy` in the same folder starts Antigravity and, when it closes, stops the half-started copies it can leave spinning at
 full CPU.
