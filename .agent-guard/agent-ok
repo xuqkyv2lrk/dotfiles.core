@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Allows one command the agent guard refused, once and for the next 10 minutes.
+# Allows one command the agent guard refused, once and for the next 10 minutes (2 hours if the agent asked ahead).
 # Works only in the user's own terminal: an agent that could run it would be approving itself.
 # Usage: agent-ok [code]   (without a code: the last refused command)
 
@@ -14,7 +14,7 @@ readonly STATE="${XDG_STATE_HOME:-${HOME}/.local/state}/agent-guard"
 function fail() { printf "${RED}[ERROR]${RESET} %s\n" "$1" >&2; exit 1; }
 
 function main() {
-    local code="${1:-}" found answer
+    local code="${1:-}" found answer minutes=10
     if [[ "${code}" == -h || "${code}" == --help ]]; then
         sed -n '4,6p' "${0}" | sed 's/^# //'
         exit 0
@@ -28,12 +28,13 @@ function main() {
     printf "${YELLOW}[%s]${RESET} " "$(basename "${found}" | cut -c1-6)"
     # control characters shown, not obeyed, so nothing in the command can hide on screen
     LC_ALL=C tr '\000-\010\013-\037\177' '?' <"${found}"
+    [[ "$(head -n 1 "${found}")" != "asked ahead: "* ]] || minutes=120
     printf '\nAllow this once? [y/N] '
     read -r answer
     [[ "${answer}" == [yY]* ]] || { printf 'Left blocked\n'; exit 0; }
     mv -- "${found}" "${STATE}/ok/"
     touch "${STATE}/ok/$(basename "${found}")"
-    printf "${GREEN}[OK]${RESET} %s\n" "Allowed once, for 10 minutes. Tell the agent to go ahead."
+    printf "${GREEN}[OK]${RESET} %s\n" "Allowed once, for ${minutes} minutes. Tell the agent to go ahead."
 }
 
 main "$@"

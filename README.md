@@ -77,6 +77,13 @@ full command and confirm, and the agent can then run exactly that command once w
 work from inside an agent, not even with `!`. Scripts copied with `scp` or `rsync` are checked too, when they are named
 in the command; scripts inside a copied folder are not.
 
+An agent can also ask ahead: with `AGENT_GUARD_ASK=1` in front, a command that needs approval is recorded but not run,
+and our approval then lasts 2 hours. It still counts once and only for exactly that command. Agents may delete single
+items directly inside `~/downloads/agent-tmp` on a server without asking; wildcards and deeper paths are still refused.
+
+For a phone alert when something waits, we put `PUSHOVER_TOKEN=` and `PUSHOVER_USER=` in
+`~/.config/agent-guard/pushover.env`. The alert holds the code and the program name, never the command itself.
+
 `agy` in the same folder starts Antigravity and, when it closes, stops the half-started copies it can leave spinning at
 full CPU.
 
